@@ -1,0 +1,16 @@
+{
+  "name": "hotel-valet-parking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Valet parking tracker for hotel staff: VIP and Regular garages, photos, check-out history, staff approval.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
