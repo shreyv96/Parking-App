@@ -76,7 +76,7 @@ npx firebase login
 npm run deploy
 ```
 
-`npm run deploy` builds the app and publishes the website plus the database security rules. The app is then live at **`https://YOUR-PROJECT-ID.web.app`**. Open it and **create your manager account first**.
+`npm run deploy` builds the app and publishes the website plus the database security rules. The app is then live at **`https://atsixparking.web.app`**. Open it and **create your manager account first**.
 
 Run `npm run deploy` again whenever the code changes.
 
