@@ -1,0 +1,116 @@
+rules_version = '2';
+
+// Security rules for the Valet Parking app.
+// Nobody can read or write anything until a supervisor or manager has approved their account.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function approved() {
+      return signedIn() && exists(myPath()) && get(myPath()).data.status == 'approved';
+    }
+    function myRole() { return get(myPath()).data.role; }
+    function isLead() { return approved() && myRole() in ['supervisor', 'manager']; }
+    function isManager() { return approved() && myRole() == 'manager'; }
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function nonEmpty(s, max) { return s is string && s.size() > 0 && s.size() <= max; }
+
+    // ---------- the very first account becomes the manager ----------
+    match /meta/bootstrap {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(myPath()).data.role == 'manager';
+      allow update, delete: if false;
+    }
+
+    match /meta/{docId} {
+      allow read: if approved();
+      allow write: if docId != 'bootstrap' && isManager();
+    }
+
+    // ---------- team members ----------
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isLead();
+
+      // Anyone may register, but only as pending staff (except the very first account).
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status', 'createdAt'])
+        && nonEmpty(request.resource.data.name, 80)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && (
+          (request.resource.data.role == 'staff' && request.resource.data.status == 'pending')
+          || (request.resource.data.role == 'manager' && request.resource.data.status == 'approved'
+              && !exists(/databases/$(database)/documents/meta/bootstrap)
+              && existsAfter(/databases/$(database)/documents/meta/bootstrap))
+        );
+
+      // Supervisors can approve/reject/disable staff. Managers can do that for anyone and change roles.
+      allow update: if isLead() && request.auth.uid != uid
+        && changedOnly(['role', 'status', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'disabled']
+        && request.resource.data.role in ['staff', 'supervisor', 'manager']
+        && (isManager() || (resource.data.role == 'staff' && request.resource.data.role == 'staff'));
+
+      allow delete: if false;
+    }
+
+    // ---------- parking spots ----------
+    match /spots/{id} {
+      allow read: if approved();
+      allow create: if isManager()
+        && request.resource.data.garage in ['VIP', 'REGULAR']
+        && nonEmpty(request.resource.data.label, 20)
+        && request.resource.data.active == true
+        && request.resource.data.currentParkingId == null;
+      // Staff can only mark a spot as taken/free; managers can edit spot details.
+      allow update: if isManager() || (approved() && changedOnly(['currentParkingId']));
+      allow delete: if false;
+    }
+
+    // ---------- parked cars and history ----------
+    match /parkings/{id} {
+      allow read: if approved();
+      allow create: if approved()
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.status == 'parked'
+        && request.resource.data.parkedAt == request.time
+        && nonEmpty(request.resource.data.guestName, 120)
+        && nonEmpty(request.resource.data.registration, 20);
+      // Only cars that are still parked can be edited or checked out. History is read-only.
+      allow update: if approved()
+        && resource.data.status == 'parked'
+        && request.resource.data.status in ['parked', 'out']
+        && request.resource.data.createdByUid == resource.data.createdByUid
+        && request.resource.data.parkedAt == resource.data.parkedAt
+        && nonEmpty(request.resource.data.guestName, 120)
+        && nonEmpty(request.resource.data.registration, 20);
+      allow delete: if false;
+    }
+
+    // ---------- compressed car photos (full size and small thumbnails) ----------
+    match /photos/{id} {
+      allow read: if approved();
+      allow create: if approved()
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 600000;
+      allow update: if false;
+      allow delete: if isManager() || (approved() && resource.data.createdByUid == request.auth.uid);
+    }
+
+    match /thumbs/{id} {
+      allow read: if approved();
+      allow create: if approved()
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 60000;
+      allow update: if false;
+      allow delete: if isManager() || (approved() && resource.data.createdByUid == request.auth.uid);
+    }
+  }
+}

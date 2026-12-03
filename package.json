@@ -2,15 +2,20 @@
   "name": "hotel-valet-parking",
   "version": "1.0.0",
   "private": true,
-  "description": "Valet parking tracker for hotel staff: VIP and Regular garages, photos, check-out history, staff approval.",
-  "main": "server.js",
+  "description": "Valet parking tracker for hotel staff on Firebase: VIP and Regular garages, compressed photos, check-out history, staff approval, real-time sync.",
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js"
+    "build": "esbuild src/app.js --bundle --minify --format=iife --target=es2020 --outfile=public/app.js",
+    "dev": "npm run build && firebase emulators:start --project demo-valet",
+    "deploy": "npm run build && firebase deploy --only hosting,firestore"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=20"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "firebase": "13.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "firebase-tools": "15.38.0"
   }
 }

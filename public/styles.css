@@ -146,7 +146,7 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: v
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: var(--surface-2); }
 tbody tr:last-child td { border-bottom: 0; }
-td .thumb { width: 44px; height: 33px; object-fit: cover; border-radius: 6px; background: var(--surface-2); }
+td .thumb { width: 44px; min-width: 44px; max-width: none; height: 33px; object-fit: cover; border-radius: 6px; background: var(--surface-2); }
 .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .pill.vip { background: #111; color: #fff; }
 .pill.reg { background: var(--surface-2); color: var(--ink-2); }
@@ -254,3 +254,6 @@ textarea { resize: vertical; min-height: 70px; }
 .filters > *, .grid-2 > *, .spot-row > * { min-width: 0; }
 input, select { min-width: 0; }
 a.btn { text-decoration: none; }
+.photo-meta { font-size: 13px; color: var(--ink-3); margin-top: -4px; min-height: 1em; text-align: center; }
+.spot.taken img, td .thumb, .detail-photo { opacity: 0; transition: opacity .2s; }
+.spot.taken img.loaded, td .thumb.loaded, .detail-photo.loaded { opacity: 1; }

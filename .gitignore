@@ -1,4 +1,6 @@
 node_modules/
-data/
 *.xlsx
 .env
+*-debug.log
+.firebase/
+service-account*.json
